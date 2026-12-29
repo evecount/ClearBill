@@ -39,6 +39,12 @@ export function configFromEnv(env = process.env) {
     resendApiKey: env.RESEND_API_KEY || '',
     emailFrom: env.EMAIL_FROM || '',
     downloadLinkSecret: env.DOWNLOAD_LINK_SECRET || '',
+    aiApiUrl: env.AI_API_URL || '',
+    aiApiKey: env.AI_API_KEY || '',
+    aiModel: env.AI_MODEL || '',
+    aiMaxOutputTokens: env.AI_MAX_OUTPUT_TOKENS || '',
+    aiTimeoutMs: env.AI_TIMEOUT_MS || '',
+    requireAi: env.CLEARBILL_REQUIRE_AI === '1',
   };
 }
 

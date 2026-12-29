@@ -21,6 +21,7 @@ import { DEFAULTS, missingStripeEnv } from './config.mjs';
 import { createMemoryStore } from './store.mjs';
 import { createStripeClient, verifyWebhookSignature } from './stripe.mjs';
 import { downloadUrl, sendDownloadEmail, verifyDownloadToken } from './email.mjs';
+import { aiConfigFromEnv, aiConfigured, rewriteWithAi } from './ai.mjs';
 
 const DEFAULT_PUBLIC_DIR = resolve(fileURLToPath(new URL('../../public', import.meta.url)));
 
@@ -203,10 +204,39 @@ export function createApp({
     return paidOrReply(res, order);
   }
 
-  async function buildPaidProposal(order) {
+  const ai = {
+    ...aiConfigFromEnv({
+      AI_API_URL: cfg.aiApiUrl,
+      AI_API_KEY: cfg.aiApiKey,
+      AI_MODEL: cfg.aiModel,
+      AI_MAX_OUTPUT_TOKENS: cfg.aiMaxOutputTokens,
+      AI_TIMEOUT_MS: cfg.aiTimeoutMs,
+      CLEARBILL_REQUIRE_AI: cfg.requireAi ? '1' : '',
+    }),
+    ...(config.ai || {}),
+  };
+
+  async function generatePaidProposal(answers) {
+    if (aiConfigured(ai)) {
+      const draft = await rewriteWithAi({
+        answers, ai, fetchImpl: fetchImpl ?? globalThis.fetch, log,
+      });
+      if (typeof core.applyModelDraft === 'function') return core.applyModelDraft(answers, draft);
+      return draft;
+    }
+    if (ai.requireAi) {
+      const err = new Error('AI adapter is required for paid proposals.');
+      err.code = 'AI_REQUIRED';
+      throw err;
+    }
+    return core.generateProposal(answers);
+  }
+
+  async function buildPaidProposal(order, { force = false } = {}) {
     try {
-      const proposal = core.generateProposal(order.answers);
-      if (order.generationFailed) await store.updateOrder(order.id, { generationFailed: false });
+      if (!force && order.proposal) return { proposal: order.proposal };
+      const proposal = await generatePaidProposal(order.answers);
+      await store.updateOrder(order.id, { generationFailed: false, proposal });
       return { proposal };
     } catch (err) {
       await store.updateOrder(order.id, { generationFailed: true });
@@ -215,8 +245,8 @@ export function createApp({
     }
   }
 
-  async function sendProposal(res, order) {
-    const built = await buildPaidProposal(order);
+  async function sendProposal(res, order, opts) {
+    const built = await buildPaidProposal(order, opts);
     if (built.error) {
       return fail(res, 500, 'generation_failed',
         'Could not build the proposal. You can retry without paying again.',
@@ -229,8 +259,8 @@ export function createApp({
     });
   }
 
-  async function sendHtml(res, order) {
-    const built = await buildPaidProposal(order);
+  async function sendHtml(res, order, opts) {
+    const built = await buildPaidProposal(order, opts);
     if (built.error) {
       return fail(res, 500, 'generation_failed',
         'Could not build the proposal. You can retry without paying again.',
@@ -254,12 +284,16 @@ export function createApp({
     if (!input) return;
     const answers = validate(res, input);
     if (!answers) return;
-    sendJson(res, 200, {
-      preview: core.generatePreview(answers),
-      disclaimer: core.DISCLAIMER,
-      amountCents: cfg.amountCents,
-      currency: cfg.currency,
-    });
+    try {
+      sendJson(res, 200, {
+        preview: core.generatePreview(answers),
+        disclaimer: core.DISCLAIMER,
+        amountCents: cfg.amountCents,
+        currency: cfg.currency,
+      });
+    } catch (err) {
+      fail(res, 422, 'unsellable_preview', err.message || 'Could not write a proposal from that brief.');
+    }
   }
 
   async function handleCheckout(req, res) {
@@ -471,6 +505,7 @@ export function createApp({
         return sendJson(res, 200, {
           ok: true, service: 'clearbill-packaged',
           stripeConfigured: missingStripeEnv(cfg).length === 0,
+          aiConfigured: aiConfigured(ai),
         });
       }
       if (route === 'POST /api/preview') return await handlePreview(req, res);
@@ -484,7 +519,7 @@ export function createApp({
       if (route === 'POST /api/proposal/retry') {
         const order = await requirePaidOrder(req, res);
         if (!order) return;
-        return sendProposal(res, order);
+        return sendProposal(res, order, { force: true });
       }
       if (route === 'GET /api/proposal.html') {
         const order = await requirePaidOrder(req, res);

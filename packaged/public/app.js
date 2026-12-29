@@ -111,10 +111,6 @@
     summary.textContent = p.summary;
     body.appendChild(block("Summary", summary));
 
-    const restated = document.createElement("p");
-    restated.textContent = p.briefRestated;
-    body.appendChild(block("Brief restated", restated));
-
     const scope = document.createElement("ul");
     p.scope.forEach((item) => {
       const li = document.createElement("li");
@@ -253,7 +249,7 @@
   const LEGAL = {
     disclaimer: {
       title: "Disclaimer",
-      body: "ClearBill restates the brief you paste. It does not invent prices, rates, tiers, credentials, contracts, or legal terms. You remain responsible for what you send to a client.",
+      body: "ClearBill writes a proposal from the brief you paste. It does not invent prices, rates, tiers, credentials, contracts, or legal terms. You remain responsible for what you send to a client.",
     },
     terms: {
       title: "Terms",

@@ -18,7 +18,7 @@
 // An order is a plain JSON object:
 //   { id, answers, amountCents, amountUsd, currency, status, accessTokenHash,
 //     createdAt, checkoutSessionId, paymentIntentId, paidAt, refundedAt,
-//     lastPaymentFailure, email, emailSentAt, generationFailed }
+//     lastPaymentFailure, email, emailSentAt, generationFailed, proposal }
 // status: 'pending' | 'paid' | 'expired' | 'refunded' | 'checkout_failed'
 // The raw access token is NEVER stored, only its SHA-256 hash.
 
@@ -43,6 +43,7 @@ function emptyOrder({ id, answers, amountCents, currency = 'usd', accessTokenHas
     email: answers?.email ?? null,
     emailSentAt: null,
     generationFailed: false,
+    proposal: null,
   };
 }
 
@@ -192,12 +193,13 @@ function orderFromRow(row) {
     email: row.email,
     emailSentAt: row.email_sent_at == null ? null : Number(row.email_sent_at),
     generationFailed: Boolean(row.generation_failed),
+    proposal: row.proposal_json ? JSON.parse(row.proposal_json) : null,
   };
 }
 
 const ORDER_COLUMNS = `id, answers, amount_cents, currency, status, access_token_hash,
   created_at, checkout_session_id, payment_intent_id, paid_at, refunded_at,
-  last_payment_failure, email, email_sent_at, generation_failed`;
+  last_payment_failure, email, email_sent_at, generation_failed, proposal_json`;
 
 /**
  * Turso / libSQL store over the HTTP pipeline API. Zero npm dependencies.
@@ -264,7 +266,8 @@ export function createTursoStore({
           last_payment_failure TEXT,
           email TEXT,
           email_sent_at INTEGER,
-          generation_failed INTEGER NOT NULL DEFAULT 0
+          generation_failed INTEGER NOT NULL DEFAULT 0,
+          proposal_json TEXT
         )` },
         { sql: 'CREATE INDEX IF NOT EXISTS orders_token ON orders(access_token_hash)' },
         { sql: 'CREATE INDEX IF NOT EXISTS orders_pi ON orders(payment_intent_id)' },
@@ -278,13 +281,14 @@ export function createTursoStore({
     async createOrder(input) {
       const order = emptyOrder(input);
       await execute(
-        `INSERT INTO orders (${ORDER_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO orders (${ORDER_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           order.id, JSON.stringify(order.answers), order.amountCents, order.currency,
           order.status, order.accessTokenHash, order.createdAt, order.checkoutSessionId,
           order.paymentIntentId, order.paidAt, order.refundedAt,
           order.lastPaymentFailure ? JSON.stringify(order.lastPaymentFailure) : null,
           order.email, order.emailSentAt, order.generationFailed ? 1 : 0,
+          order.proposal ? JSON.stringify(order.proposal) : null,
         ],
       );
       return order;
@@ -319,7 +323,8 @@ export function createTursoStore({
         `UPDATE orders SET answers = ?, amount_cents = ?, currency = ?, status = ?,
           access_token_hash = ?, created_at = ?, checkout_session_id = ?,
           payment_intent_id = ?, paid_at = ?, refunded_at = ?,
-          last_payment_failure = ?, email = ?, email_sent_at = ?, generation_failed = ?
+          last_payment_failure = ?, email = ?, email_sent_at = ?, generation_failed = ?,
+          proposal_json = ?
          WHERE id = ?`,
         [
           JSON.stringify(next.answers), next.amountCents, next.currency, next.status,
@@ -328,6 +333,7 @@ export function createTursoStore({
           next.lastPaymentFailure ? JSON.stringify(next.lastPaymentFailure) : null,
           next.email ?? next.answers?.email ?? null, next.emailSentAt ?? null,
           next.generationFailed ? 1 : 0,
+          next.proposal ? JSON.stringify(next.proposal) : null,
           orderId,
         ],
       );

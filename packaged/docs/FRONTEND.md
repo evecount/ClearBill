@@ -14,13 +14,13 @@ Static, no build step, no external assets or CDN. The server serves
 1. **Hero.** Promise, three steps, honest card, US$9 one-time.
 2. **Form.** Brief, the freelancer's price, optional currency and names.
    One button: **Make the proposal**.
-3. **Free preview.** Title, summary, first scope item, the entered price,
-   visible gaps. Full scope and timeline stay locked.
+3. **Free preview.** Title, rewritten summary, first deliverable, the entered
+   price, visible gaps. Full scope and timeline stay locked.
 4. **Checkout.** Stores `{orderId, accessToken}` in `localStorage`, then
    redirects to Stripe.
 5. **Return.** Polls order status, then shows the paid proposal.
-6. **Paid proposal.** Full scope, timeline, entered price, gaps, HTML
-   download, print, private re-download link. If generation failed, a
+6. **Paid proposal.** Full rewritten scope, timeline, entered price, gaps,
+   HTML download, print, private re-download link. If generation failed, a
    retry button rebuilds without paying again.
 7. **Legal.** Disclaimer, Terms, and a refund placeholder for the owner.
 

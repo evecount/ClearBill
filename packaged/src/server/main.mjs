@@ -9,6 +9,7 @@ import * as core from '../core/index.mjs';
 import { createApp } from './app.mjs';
 import { configFromEnv, missingStripeEnv } from './config.mjs';
 import { missingEmailEnv } from './email.mjs';
+import { aiConfigFromEnv, missingAiEnv } from './ai.mjs';
 import { createStoreFromEnv } from './store.mjs';
 
 const config = configFromEnv();
@@ -23,6 +24,11 @@ if (missing.length) console.warn(`Stripe not configured yet (missing: ${missing.
 const missingMail = missingEmailEnv(config);
 if (missingMail.length) {
   console.warn(`Download email not configured yet (missing: ${missingMail.join(', ')}). Payment can still unlock the in-browser proposal.`);
+}
+const ai = aiConfigFromEnv();
+const missingAi = missingAiEnv(ai);
+if (missingAi.length) {
+  console.warn(`AI adapter not configured (missing: ${missingAi.join(', ')}). Preview uses the deterministic rewrite. Paid generation uses that rewrite unless CLEARBILL_REQUIRE_AI=1.`);
 }
 
 const server = createServer(createApp({ store, core, config }));

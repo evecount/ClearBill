@@ -3,7 +3,7 @@
 Local build only, in `packaged/`. Nothing merged, deployed, published, or
 charged. No real Stripe objects, webhooks, keys, or payments. No secret
 values. Test fixtures are obviously fake. The existing Next.js app was
-left untouched.
+left untouched. No paid model API was called.
 
 A packaged `muse-*` branch did not exist, so this started from `main`.
 
@@ -12,14 +12,29 @@ A packaged `muse-*` branch did not exist, so this started from `main`.
 **Proposal core (`src/core/`)**
 - Validates brief (40-4000 chars), the freelancer's price, optional names
   and currency.
-- Deterministic proposal: summary, scope from the brief, timeline from
-  dates/durations in the brief plus visible gaps, investment equal to the
-  entered price only.
-- Never invents prices, tiers, rates, credentials, contracts, or legal
-  terms.
-- Free preview: first scope item only.
-- Downloadable HTML with escaped brief text.
-- No AI. Per-order generation cost: US$0.
+- Deterministic rewrite in the freelancer's voice: a proper summary,
+  deduplicated deliverables, timeline from dates/durations found in the
+  brief, investment equal to the entered price only.
+- Quality gate refuses verbatim echo of the brief.
+- Never invents prices, tiers, rates, credentials, contracts, dates, or
+  legal terms.
+- Free preview: rewritten summary and first deliverable only.
+- Downloadable HTML with escaped text.
+
+**AI adapter (`src/server/ai.mjs`)**
+- Optional, env-configured, OpenAI-compatible chat completions.
+- Preview never calls it.
+- Paid output is sanitized: invented dates dropped, price forced to the
+  entered figure, echo rejected.
+- Successful paid proposals are cached so a download does not bill again.
+- Caps: brief 4000 chars, 700 output tokens default, 15s timeout.
+- Estimated cost at Gemini Flash-class rates: about US$0.002 per paid order.
+
+**No-AI path**
+- Still available. It rewrites, it does not paste the brief.
+- Quality is template-level: good on briefs with clear asks, thinner on
+  rambling notes. Production can set `CLEARBILL_REQUIRE_AI=1` so this path
+  is not sold.
 
 **Stripe and delivery (`src/server/`)**
 - Checkout Session, `mode=payment`, US$9, quantity 1, server-chosen price.
@@ -32,10 +47,12 @@ A packaged `muse-*` branch did not exist, so this started from `main`.
 
 ## Tested
 
-`npm test`: 24/24 pass. Covers generation, caps, checkout, webhook
-verification, idempotency, email delivery, refund revocation, and retry.
+`npm test`: 29/29 pass. Covers rewrite quality, caps, checkout, webhook
+verification, idempotency, email delivery, refund revocation, retry, and
+stubbed AI.
 
-Not tested: real Stripe, real Resend, real Turso, live buyers.
+Not tested: real Stripe, real Resend, real Turso, real model APIs, live
+buyers.
 
 ## Owner checks
 

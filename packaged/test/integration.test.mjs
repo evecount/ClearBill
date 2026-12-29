@@ -75,6 +75,9 @@ test('real preview -> checkout -> signed webhook -> proposal + HTML + signed dow
     assert.equal(preview.preview.timelineLocked, true);
     assert.equal(preview.preview.investmentDisplay, 'SGD 2500');
     assert.equal(preview.preview.scope, undefined);
+    assert.match(preview.preview.summary, /^I will deliver /);
+    assert.equal(preview.preview.summary.includes('Need a landing page and a simple booking form'), false);
+    assert.equal(/^Need a landing page/i.test(preview.preview.scopePreview[0]), false);
 
     const tooShort = await post('/api/checkout', { answers: { ...answers, brief: 'short' } });
     assert.equal(tooShort.status, 400);
@@ -103,9 +106,12 @@ test('real preview -> checkout -> signed webhook -> proposal + HTML + signed dow
 
     const paid = await (await fetch(base + '/api/proposal', { headers: { Authorization: `Bearer ${co.accessToken}` } })).json();
     assert.equal(paid.proposal.investment.display, 'SGD 2500');
+    assert.match(paid.proposal.summary, /^I will deliver /);
     assert.ok(paid.proposal.scope.length >= 2);
+    assert.ok(paid.proposal.scope.every((item) => !/^Need a /i.test(item)));
     assert.ok(paid.proposal.timeline.length >= 2);
     assert.ok(paid.proposal.gaps.includes('[Your credentials]'));
+    assert.equal(paid.proposal.briefRestated, undefined);
     const htmlRes = await fetch(base + '/api/proposal.html', { headers: { Authorization: `Bearer ${co.accessToken}` } });
     const html = await htmlRes.text();
     assert.match(html, /SGD 2500/);

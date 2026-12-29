@@ -100,6 +100,8 @@ store, never in git, chat, or the browser.
 - `EMAIL_FROM`
 - `DOWNLOAD_LINK_SECRET`
 - `PORT`, `DATA_FILE`, `TRUST_PROXY`
+- Optional AI: `AI_API_URL`, `AI_API_KEY`, `AI_MODEL`,
+  `AI_MAX_OUTPUT_TOKENS`, `AI_TIMEOUT_MS`, `CLEARBILL_REQUIRE_AI`
 
 ## Stripe dashboard setup, later (test mode first)
 

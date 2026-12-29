@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   validateAnswers, generateProposal, generatePreview, proposalToHtml,
-  DISCLAIMER, LIMITS, GAP,
+  applyModelDraft, isVerbatimEcho, DISCLAIMER, LIMITS, GAP,
 } from "../src/core/index.mjs";
 
 const BRIEF = [
@@ -67,18 +67,27 @@ test("proposal uses only the entered price and leaves visible gaps", () => {
   assert.equal(/indemnif|governing law|this agreement/i.test(blob), false);
 });
 
-test("scope comes from brief bullets; timeline keeps brief dates plus gaps", () => {
+test("rewrite writes freelancer voice, deduped deliverables, and brief dates only", () => {
   const answers = validateAnswers(base).answers;
   const proposal = generateProposal(answers);
+  assert.match(proposal.summary, /^I will deliver /);
+  assert.equal(proposal.summary.includes("Need a landing page and a simple booking form"), false);
+  assert.equal(isVerbatimEcho(proposal, answers), false);
+  assert.ok(proposal.scope.some((s) => /landing page/i.test(s)));
+  assert.ok(proposal.scope.some((s) => /homepage copy rewrite/i.test(s)));
   assert.ok(proposal.scope.some((s) => /booking form/i.test(s)));
-  assert.ok(proposal.scope.length >= 3);
+  assert.equal(proposal.scope.some((s) => /\.$/.test(s)), false);
+  assert.equal(proposal.scope.filter((s) => /booking form/i.test(s)).length, 1);
+  assert.equal(proposal.scope.some((s) => /^Need a landing page/i.test(s)), false);
   assert.ok(proposal.timeline.some((t) => /3 weeks/i.test(t.when)));
+  assert.ok(proposal.timeline.some((t) => /12 January/i.test(t.when)));
   assert.ok(proposal.timeline.some((t) => t.when === GAP.startDate));
   assert.equal(proposal.investment.display, "SGD 2500");
   assert.equal(proposal.preparedFor, "North Studio");
+  assert.equal(proposal.briefRestated, undefined);
 });
 
-test("preview shows one scope item and withholds the full timeline", () => {
+test("preview shows rewritten summary and one deliverable, not the raw brief", () => {
   const answers = validateAnswers(base).answers;
   const preview = generatePreview(answers);
   const full = generateProposal(answers);
@@ -88,22 +97,51 @@ test("preview shows one scope item and withholds the full timeline", () => {
   assert.equal(preview.timeline, undefined);
   assert.equal(preview.scope, undefined);
   assert.equal(preview.investmentDisplay, full.investment.display);
+  assert.match(preview.summary, /^I will deliver /);
+  assert.notEqual(preview.summary, answers.brief);
+  assert.equal(/^Need a landing page/i.test(preview.scopePreview[0]), false);
 });
 
-test("HTML download escapes brief text and includes the entered price", () => {
+test("HTML download escapes generated text and includes the entered price", () => {
   const answers = validateAnswers({
     ...base,
-    brief: BRIEF + "\n<script>alert(1)</script> extra words here for length.",
+    brief: BRIEF + "\nNeed a <script>alert(1)</script> contact page for the studio as well.",
   }).answers;
   const html = proposalToHtml(generateProposal(answers));
   assert.match(html, /SGD 2500/);
   assert.equal(html.includes("<script>alert(1)</script>"), false);
-  assert.match(html, /&lt;script&gt;/);
   assert.match(html, /Gaps to fill/);
+  assert.equal(html.includes("Brief restated"), false);
 });
 
 test("generation is deterministic", () => {
   const answers = validateAnswers(base).answers;
   assert.deepEqual(generateProposal(answers), generateProposal(answers));
   assert.equal(DISCLAIMER.length > 20, true);
+});
+
+test("AI draft sanitizer drops invented dates and keeps the entered price", () => {
+  const answers = validateAnswers(base).answers;
+  const proposal = applyModelDraft(answers, {
+    summary: "I will deliver a landing page and booking form for North Studio.",
+    scope: ["Landing page", "Booking form", "Homepage copy rewrite"],
+    timeline: [
+      { when: "3 weeks", note: "Launch window named in the brief." },
+      { when: "March 2028", note: "Invented date." },
+    ],
+    investment: { amount: 9999 },
+  });
+  assert.equal(proposal.investment.amount, 2500);
+  assert.equal(proposal.mode, "ai");
+  assert.ok(proposal.timeline.some((t) => /3 weeks/i.test(t.when)));
+  assert.equal(proposal.timeline.some((t) => /March 2028/i.test(t.when)), false);
+});
+
+test("verbatim echo drafts are rejected", () => {
+  const answers = validateAnswers(base).answers;
+  assert.throws(() => applyModelDraft(answers, {
+    summary: answers.brief,
+    scope: ["Need a landing page and a simple booking form for the studio."],
+    timeline: [],
+  }), /echoed the brief/);
 });
