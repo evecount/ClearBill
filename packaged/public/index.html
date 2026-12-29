@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="ClearBill turns a messy client brief into a clean proposal. One payment, no subscription.">
+<title>ClearBill: paste a brief, get a proposal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="phone">
+
+  <section class="screen active" id="screen-hero" aria-labelledby="hero-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">ClearBill</span></div>
+    <h1 id="hero-title">Paste a messy brief. Get a <span class="hl">clean proposal.</span></h1>
+    <p class="sub">For freelancers and consultants. You paste the client brief, you enter your own price, and ClearBill writes a structured proposal with scope and timeline.</p>
+    <div class="hero-card">
+      <div class="kicker">How it works</div>
+      <ul>
+        <li><b>1.</b> Paste the brief. Enter the price you want to charge.</li>
+        <li><b>2.</b> Tap Make the proposal. See a free preview first.</li>
+        <li><b>3.</b> If it looks right, one payment unlocks the full downloadable proposal.</li>
+      </ul>
+    </div>
+    <div class="card honest">
+      <h3>The honest bit</h3>
+      <p>ClearBill uses only the price you enter. It does not invent rates, tiers, credentials, contracts, or legal terms. Gaps stay visible so you can fill them before you send.</p>
+      <p class="price-line"><strong>US$9 one-time.</strong> No subscription, ever.</p>
+    </div>
+    <div class="cta">
+      <button class="btn-primary" id="btn-start" type="button">Start a proposal</button>
+      <p class="scroll-note center">Free preview first. Pay only if you want the full pack.</p>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-form" aria-labelledby="form-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">ClearBill</span></div>
+    <h2 id="form-title" tabindex="-1">Make the proposal</h2>
+    <p class="q-sub">Paste the brief as the client wrote it. Your price is the only figure that will appear.</p>
+    <form id="proposal-form">
+      <div class="field">
+        <label for="brief">Client brief</label>
+        <textarea id="brief" name="brief" rows="8" maxlength="4000" required placeholder="Paste the messy brief here."></textarea>
+        <p class="hint-text">40 to 4000 characters.</p>
+      </div>
+      <div class="field">
+        <label for="price">Your price</label>
+        <input id="price" name="price" type="text" inputmode="decimal" required placeholder="2500">
+        <p class="hint-text">The amount you want to charge. ClearBill will not change it.</p>
+      </div>
+      <div class="field">
+        <label for="currency">Currency code (optional)</label>
+        <input id="currency" name="currency" type="text" maxlength="3" placeholder="USD">
+        <p class="hint-text">Leave blank to keep a visible currency gap.</p>
+      </div>
+      <div class="field">
+        <label for="freelancerName">Your name (optional)</label>
+        <input id="freelancerName" name="freelancerName" type="text" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="businessName">Your business (optional)</label>
+        <input id="businessName" name="businessName" type="text" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="clientName">Client name (optional)</label>
+        <input id="clientName" name="clientName" type="text" maxlength="80">
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="cta">
+        <button class="btn-primary" id="btn-make" type="submit">Make the proposal</button>
+        <button class="btn-ghost" id="btn-form-home" type="button">Back</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="screen" id="screen-preview" aria-labelledby="preview-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">ClearBill</span></div>
+    <h1 class="smaller" id="preview-title" tabindex="-1">Your preview</h1>
+    <p class="sub" id="preview-summary"></p>
+    <div class="card" id="card-preview-scope">
+      <h3>Scope, first item</h3>
+      <ul class="plain-list" id="preview-scope"></ul>
+      <p class="remaining" id="preview-remaining"></p>
+    </div>
+    <div class="card">
+      <h3>Your price</h3>
+      <p class="price-display" id="preview-price"></p>
+      <p>This is the figure you entered. The full proposal keeps that same figure.</p>
+    </div>
+    <div class="card">
+      <h3>Gaps you will fill</h3>
+      <ul class="plain-list gap-list" id="preview-gaps"></ul>
+    </div>
+    <div class="card paywall" id="card-paywall">
+      <h3>Want the full proposal?</h3>
+      <p>The paid pack has the full scope, timeline, visible gaps, and a downloadable HTML file. One payment. No subscription, no account to manage.</p>
+      <div class="price">US$9 one-time</div>
+      <p>The checkout page shows US$9 before you pay. After payment, a download link is emailed to the address you enter on Stripe.</p>
+      <button class="btn-primary" id="btn-checkout" type="button">Continue to checkout</button>
+      <p class="form-error light" id="checkout-error" role="alert" hidden></p>
+    </div>
+    <div class="cta">
+      <button class="btn-ghost bordered" id="btn-edit" type="button">Edit the brief</button>
+      <button class="btn-ghost" id="btn-restart" type="button">Start over</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-status" aria-labelledby="status-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">ClearBill</span></div>
+    <h1 class="smaller" id="status-title" tabindex="-1">One moment.</h1>
+    <p class="sub" id="status-message" role="status" aria-live="polite">Checking your order.</p>
+    <div class="cta">
+      <button class="btn-primary" id="btn-status-retry" type="button" hidden>Check again</button>
+      <button class="btn-ghost" id="btn-status-home" type="button">Back to the start</button>
+    </div>
+  </section>
+
+  <section class="screen" id="screen-proposal" aria-labelledby="proposal-title">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><span class="name">ClearBill</span></div>
+    <h1 class="smaller" id="proposal-title" tabindex="-1">Your proposal</h1>
+    <p class="sub" id="proposal-meta"></p>
+    <div class="card no-print" id="card-downloads">
+      <h3>Take it with you</h3>
+      <p>Download the HTML file, print it, or save your private link for later.</p>
+      <div class="stack">
+        <button class="btn-primary" id="btn-download" type="button">Download proposal</button>
+        <button class="btn-secondary" id="btn-print" type="button">Print / save PDF</button>
+        <button class="btn-secondary" id="btn-copy-link" type="button">Copy re-download link</button>
+        <button class="btn-secondary" id="btn-retry-gen" type="button" hidden>Retry without paying again</button>
+      </div>
+      <p class="warn">Your re-download link opens this proposal for anyone who has it. Treat it like a key.</p>
+      <p class="form-error" id="proposal-message" role="status" aria-live="polite" hidden></p>
+    </div>
+    <div id="proposal-body"></div>
+    <div class="card disclaimer">
+      <h3>Please read this</h3>
+      <p>ClearBill restates the brief you pasted. It does not add prices, rates, tiers, credentials, contracts, or legal terms. Fill every gap before you send this.</p>
+    </div>
+  </section>
+
+  <footer class="no-print">
+    <p>ClearBill by Eve Count. A structured proposal from the brief you paste.</p>
+    <p class="footer-links">
+      <button class="linklike" type="button" data-legal="disclaimer">Disclaimer</button>
+      <button class="linklike" type="button" data-legal="terms">Terms</button>
+      <button class="linklike" type="button" data-legal="refunds">Refunds</button>
+    </p>
+  </footer>
+</div>
+
+<dialog id="legal-dialog" aria-labelledby="legal-title">
+  <h2 id="legal-title"></h2>
+  <div id="legal-body"></div>
+  <button class="btn-primary" id="btn-legal-close" type="button">Close</button>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
